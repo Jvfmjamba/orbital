@@ -1,132 +1,56 @@
 # Orbital — Distributed SSH Orchestration & Network Stress Testing Framework
 
-Orbital is a custom-built command-and-control (C2) infrastructure designed to simulate real-world botnet operations for offensive security research. The platform enables remote deployment and coordination of stress-testing agents across multiple Linux endpoints, featuring encrypted SSH communications, modular multi-protocol payload delivery, and a real-time operator dashboard.
+Orbital is a Python research project with a Tkinter command-and-control (C2) interface and two network stress-testing agents. The controller manages Linux nodes over SSH, transfers files through SCP, runs remote commands and displays activity reported by the agents.
 
-Built end-to-end in Python (stdlib only, no external dependencies) with a tkinter-based GUI controller for centralized host management.
-
-> **Disclaimer:** Orbital is intended for authorized security research in isolated test environments only. Use only against infrastructure you own or have explicit written permission to test. Do not use it to disrupt public or third-party services.
-
----
+> **Authorized lab use only.** Orbital can generate denial-of-service traffic and disrupt other systems. Restrict use to isolated environments you own or have explicit written permission to test. The software does not enforce this boundary.
 
 ## Architecture
 
-```
-┌─────────────────────┐
-│   Controller (GUI)   │  ← Windows operator machine
-│   controller_gui.py  │
-└──────────┬──────────┘
-           │ SSH (key-based)
-     ┌─────┼─────┐
-     ▼     ▼     ▼
-  ┌─────┐┌─────┐┌─────┐
-  │Node1││Node2││Node3│  ← Linux VPS endpoints
-  └─────┘└─────┘└─────┘
-     │     │     │
-     └─────┼─────┘
-           ▼
-      Target Host
-```
+| Component | Responsibility |
+| --- | --- |
+| [`controller_gui.py`](controller_gui.py) | Desktop interface for node management, status checks, file transfers, remote shell access and monitoring. |
+| [`agents/stresstest.py`](agents/stresstest.py) | Handles network and transport protocols as well as HTTP requests. This module spans multiple OSI layers. |
+| [`agents/webstress.py`](agents/webstress.py) | Handles web traffic and TLS connections. |
+| [`docs/nodes.example.json`](docs/nodes.example.json) | Sample inventory with placeholder addresses and local key paths. |
 
-## Components
+### Protocol layers
 
-### `controller_gui.py` — Orbital C2 Operator Panel
-- **Node Management:** register/remove endpoints with SSH credentials
-- **Health Check:** verify connectivity, Python version, script deployment status
-- **Deploy:** SCP upload of attack scripts to all registered nodes
-- **Fire Attack:** configure and launch coordinated stress tests with real-time dashboard
-- **Quick Fire:** one-line command interface for rapid launches
-- **Multi Attack:** simultaneous multi-vector attacks with independent slot configuration
-- **Shell:** execute arbitrary commands across all nodes in parallel
+The interface uses **L3** and **L7** as shorthand for the two agent files. These labels do not classify every operation in each file. IP and ICMP belong to the network layer (L3), TCP and UDP to the transport layer (L4), and HTTP to the application layer (L7). HTTP remains an application protocol when carried over TLS.
 
-### `stresstest.py` — Layer 3/4 Stress Engine
-Multi-protocol network stress testing with support for:
-- **UDP Flood** — high-volume datagram flooding
-- **TCP Flood** — connection-based flooding with payload delivery
-- **HTTP/HTTPS** — application-layer request flooding
-- **SYN Flood** — half-open connection exhaustion (requires root)
-- **ICMP Flood** — ping-based flooding (requires root)
-- **DNS/NTP Amplification** — reflection-based amplification (requires root)
-- **Slowloris** — connection exhaustion via slow headers
-- **GRE Flood** — encapsulated tunnel flooding (requires root)
-- **VSE Query** — Valve Source Engine query flood
+### What the status panel measures
 
-Features: ramp-up control, live stats dashboard, JSON streaming output, configurable packet sizes and worker counts.
+The **Check** page reports SSH reachability, the Python version returned by the node and whether the two expected script files are present. An **OK** beside **L3** or **L7** means the corresponding file exists. The check does not verify its contents, confirm it matches the repository version or establish that it works.
 
-### `webstress.py` — Layer 7 Web Stress Engine
-Application-layer HTTP stress testing with evasion:
-- **HTTP/HTTPS Flood** — keep-alive connection reuse with randomized headers
-- **TLS Exhaustion** — rapid TLS handshake-only connections to drain server resources
-- **Slowloris** — partial header attack maintaining 200+ concurrent connections
-- **RUDY (R-U-Dead-Yet)** — slow POST body drip-feed attack
-- **HTTP Pipeline** — batched pipelined requests (50-100 per connection)
-- **Cache Bypass** — forced cache-miss requests with randomized parameters
-- **POST Flood** — large body POST requests (64KB-1MB payloads)
-- **HEAD Flood** — lightweight HEAD request flooding
-- **Multi-Vector** — weighted distribution across all methods simultaneously
+## Runtime requirements
 
-Evasion features: 50+ rotating user agents, randomized paths/cookies/headers, spoofed X-Forwarded-For, jitter control, per-worker rate limiting.
+The Python code imports only standard-library modules. The controller also relies on software installed on the host.
 
-## Setup
+| Role | Intended environment | Dependencies |
+| --- | --- | --- |
+| Controller | Windows 10 or 11 | Python 3.10+ with Tkinter and Tcl/Tk, plus the system OpenSSH client tools (`ssh` and `scp`). |
+| Nodes | Linux | Python 3.10+ and an SSH service. |
 
-### Requirements
-- **Controller:** Windows 10/11 with Python 3.10+ and OpenSSH client
-- **Nodes:** Linux VPS with Python 3.10+ and SSH access
+The repository contains no automated compatibility test suite for these environments.
 
-### Quick Start
+## Configuration and privacy
 
-1. Copy `nodes.example.json` to `nodes.json` and configure your endpoints:
-```bash
-cp nodes.example.json nodes.json
-```
+The example inventory lives in [`docs/nodes.example.json`](docs/nodes.example.json). When run from source, the controller reads and writes its local inventory in `nodes.json` beside `controller_gui.py`.
 
-2. Launch the controller:
-```bash
-python controller_gui.py
-```
+Each entry contains a display name (`name`), host address (`ip`), SSH account (`user`), port (`port`) and an optional local private-key path (`key`). The path refers to a file on the controller machine. The inventory stores these values in plain text.
 
-3. Add your nodes via the GUI (Nodes page)
-4. Check connectivity (Check page)
-5. Deploy scripts to all nodes (Deploy page)
-6. Configure and launch a test (Fire Attack or Quick Fire)
+Keep real inventories, keys and reports out of version control. The [ignore rules](.gitignore) cover `nodes.json` and several common key filenames, but do not protect every possible credential file.
 
-### Node Configuration
+## Security limitations
 
-```json
-[
-  {
-    "name": "node1",
-    "ip": "10.0.0.1",
-    "user": "user",
-    "port": 22,
-    "key": "/path/to/ssh/key"
-  }
-]
-```
-
-### Standalone Usage
-
-Layer 3/4:
-```bash
-python stresstest.py --target 10.0.0.5 --port 80 --protocol tcp --workers 200 --duration 30 --stream
-```
-
-Layer 7:
-```bash
-python webstress.py --target 10.0.0.5 --port 80 --method http --workers 500 --duration 30 --jitter 100 --stream
-```
+- **SSH server identity.** The controller uses `StrictHostKeyChecking=no` for SSH and SCP. This permits automatic acceptance of new host keys and can allow changed keys under some conditions. SSH encrypts the connection, but the controller does not require strict verification of the remote host.
+- **TLS server identity.** Both agents contain TLS contexts that disable certificate and hostname verification. Connections using those contexts do not authenticate the remote server.
+- **Scope and permissions.** The controller can run commands with the privileges of the configured SSH account. There is no built-in allowlist restricting destinations to an approved lab.
+- **Validation.** The status panel and reported counters do not establish the effectiveness of individual methods or their impact on a remote service.
 
 ## Distribution
 
-Orbital is currently distributed as source code only. No prebuilt executable is provided.
-
-## Tech Stack
-
-- **Language:** Python 3.10+ (stdlib only — zero external dependencies)
-- **GUI:** tkinter
-- **Transport:** SSH/SCP via system OpenSSH
-- **Protocols:** Raw sockets, ssl module, urllib
-- **Target OS:** Controller on Windows, nodes on Linux
+The current branch contains source code and documentation. No prebuilt executable is included.
 
 ## License
 
-MIT
+[MIT License](LICENSE)
