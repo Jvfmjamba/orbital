@@ -1,6 +1,6 @@
 ﻿#!/usr/bin/env python3
 """
-C2 Controller — GUI version.
+Orbital — C2 Controller GUI.
 tkinter (stdlib), no external deps. Compiles to .exe with PyInstaller.
 """
 
@@ -209,7 +209,7 @@ def format_bytes(b):
 class App(tk.Tk):
     def __init__(self):
         super().__init__()
-        self.title("C2 Controller")
+        self.title("Orbital — C2 Controller")
         self.geometry("900x700")
         self.minsize(850, 650)
         self.configure(bg=BG)
@@ -293,7 +293,7 @@ class MainPage(tk.Frame):
 
         hdr = tk.Frame(self, bg=BG)
         hdr.pack(pady=(40, 10))
-        tk.Label(hdr, text="C2 CONTROLLER", bg=BG, fg=WHITE_C,
+        tk.Label(hdr, text="ORBITAL — C2 CONTROLLER", bg=BG, fg=WHITE_C,
                  font=("Consolas", 22, "bold")).pack()
         tk.Label(hdr, text="multi-node stress test command center", bg=BG, fg=FG_DIM,
                  font=("Consolas", 10)).pack(pady=(2, 0))

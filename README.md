@@ -1,10 +1,10 @@
-# JambaNet — Distributed C2 Stress Testing Framework
+# Orbital — Distributed SSH Orchestration & Network Stress Testing Framework
 
-Custom-built command-and-control infrastructure designed to simulate real-world botnet operations for offensive security research. The platform enables remote deployment and coordination of stress-testing agents across multiple Linux endpoints, featuring encrypted SSH communications, modular multi-protocol payload delivery, and a real-time operator dashboard.
+Orbital is a custom-built command-and-control (C2) infrastructure designed to simulate real-world botnet operations for offensive security research. The platform enables remote deployment and coordination of stress-testing agents across multiple Linux endpoints, featuring encrypted SSH communications, modular multi-protocol payload delivery, and a real-time operator dashboard.
 
 Built end-to-end in Python (stdlib only, no external dependencies) with a tkinter-based GUI controller for centralized host management.
 
-> **Disclaimer:** This tool was developed for authorized security testing and research purposes only. Only use against infrastructure you own or have explicit written permission to test.
+> **Disclaimer:** Orbital is intended for authorized security research in isolated test environments only. Use only against infrastructure you own or have explicit written permission to test. Do not use it to disrupt public or third-party services.
 
 ---
 
@@ -29,7 +29,7 @@ Built end-to-end in Python (stdlib only, no external dependencies) with a tkinte
 
 ## Components
 
-### `controller_gui.py` — C2 Operator Panel
+### `controller_gui.py` — Orbital C2 Operator Panel
 - **Node Management:** register/remove endpoints with SSH credentials
 - **Health Check:** verify connectivity, Python version, script deployment status
 - **Deploy:** SCP upload of attack scripts to all registered nodes
@@ -115,13 +115,9 @@ Layer 7:
 python webstress.py --target 10.0.0.5 --port 80 --method http --workers 500 --duration 30 --jitter 100 --stream
 ```
 
-## Building (Optional)
+## Distribution
 
-Compile the controller to a standalone .exe:
-```bash
-pip install pyinstaller
-pyinstaller --onefile --noconsole --name C2Controller controller_gui.py
-```
+Orbital is currently distributed as source code only. No prebuilt executable is provided.
 
 ## Tech Stack
 
